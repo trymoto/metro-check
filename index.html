@@ -12,27 +12,107 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2021'/%3E%3Cpath d='M24 10h16l10 44H14z' fill='%23fabd2f'/%3E%3Cpath d='M32 46L44 16' stroke='%231d2021' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='26' r='5' fill='%231d2021'/%3E%3C/svg%3E">
 <title>Metro Check</title>
 <script>
-// apply theme before first paint
-(function(){var t='system';try{t=(JSON.parse(localStorage.getItem('metrocheck.v1')||'{}').theme)||'system'}catch(e){}
-var d=t==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):t;document.documentElement.dataset.theme=d;})();
+// Themes, shared by every app in this pack (keep this block identical in each app).
+// Runs before first paint. The choice is stored under 'jamapps.theme', so apps on the same site share it.
+(function(){
+  // per theme: page bg, panel, raised (inputs, lanes), line, line2, text, dim text,
+  // accent, warn (yellow-ish), rec (red), play (green), arm (orange), solo (cyan/blue), loop (blue)
+  const K = ['bg','panel','panel2','line','line2','text','dim','accent','warn','rec','play','arm','solo','loop'];
+  // fx: 'crt' adds a phosphor glow, scanlines and a monospace font (styles below)
+  const def = (name, group, mode, cols, x, fx) => ({name, group, mode, c: Object.fromEntries(cols.split(' ').map((v, i) => [K[i], '#' + v])), x, fx});
+  const GD = 'ebdbb2 a89984 fabd2f fabd2f fb4934 b8bb26 fe8019 83a598 5cb8ff';
+  const GL = '3c3836 7c6f64 b57614 b57614 9d0006 79740e af3a03 076678 0060c0';
+  const T = {
+    'gruvbox-dark-hard':    def('Dark hard', 'Gruvbox', 'dark', '1d2021 282828 3c3836 504945 665c54 ' + GD,
+      {'on-bg':'#3f3720','play-bg':'#34361d','cur-bg':'#35311f','rec-bg':'#402421','mute-bg':'#402421','solo-bg':'#2d3633','blink':'#43311c','sep':'#32302f','wave-off':'#7c6f64'}),
+    'gruvbox-dark':         def('Dark medium', 'Gruvbox', 'dark', '282828 32302f 3c3836 504945 665c54 ' + GD),
+    'gruvbox-dark-soft':    def('Dark soft', 'Gruvbox', 'dark', '32302f 3c3836 504945 665c54 7c6f64 ' + GD),
+    'gruvbox-light-hard':   def('Light hard', 'Gruvbox', 'light', 'fbf1c7 f9f5d7 f2e5bc d5c4a1 bdae93 ' + GL),
+    'gruvbox-light':        def('Light medium', 'Gruvbox', 'light', 'f2e5bc fbf1c7 ebdbb2 d5c4a1 bdae93 ' + GL,
+      {'on-bg':'#f6e2a6','play-bg':'#e8e6b4','cur-bg':'#f8e7b3','rec-bg':'#f4d5c3','mute-bg':'#f4d5c3','solo-bg':'#d8e2d3','blink':'#f3d2a2','sep':'#ebdbb2','wave':'#98971a','wave-off':'#bdae93'}),
+    'gruvbox-light-soft':   def('Light soft', 'Gruvbox', 'light', 'ebdbb2 f2e5bc e2d3ae d5c4a1 bdae93 ' + GL),
+    'catppuccin-mocha':     def('Catppuccin Mocha', 'More', 'dark', '181825 1e1e2e 313244 45475a 585b70 cdd6f4 a6adc8 cba6f7 f9e2af f38ba8 a6e3a1 fab387 94e2d5 89b4fa'),
+    'catppuccin-latte':     def('Catppuccin Latte', 'More', 'light', 'e6e9ef eff1f5 dce0e8 ccd0da bcc0cc 4c4f69 6c6f85 8839ef b8730f d20f39 40a02b fe640b 179299 1e66f5'),
+    'dracula':              def('Dracula', 'More', 'dark', '21222c 282a36 343746 44475a 565970 f8f8f2 a0a8cd bd93f9 f1fa8c ff5555 50fa7b ffb86c 8be9fd ff79c6'),
+    'everforest':           def('Everforest', 'More', 'dark', '232a2e 2d353b 343f44 475258 56635f d3c6aa 9da9a0 dbbc7f dbbc7f e67e80 a7c080 e69875 7fbbb3 d699b6'),
+    'nord':                 def('Nord', 'More', 'dark', '2e3440 3b4252 434c5e 4c566a 5e6a80 eceff4 a3adbf 88c0d0 ebcb8b e0838c a3be8c d08770 8fbcbb 81a1c1'),
+    'one-dark':             def('One Dark', 'More', 'dark', '21252b 282c34 2f343e 3e4451 4b5263 c8ccd4 8b919c 61afef e5c07b e06c75 98c379 d19a66 56b6c2 c678dd'),
+    'rose-pine':            def('Rosé Pine', 'More', 'dark', '191724 1f1d2e 26233a 403d52 524f67 e0def4 908caa ebbcba f6c177 eb6f92 9ccfd8 f6c177 c4a7e7 3e8fb0'),
+    'solarized-dark':       def('Solarized Dark', 'More', 'dark', '00212b 002b36 073642 124a57 586e75 a3b1b1 7b8f95 b58900 b58900 dc322f 859900 cb4b16 2aa198 268bd2'),
+    'solarized-light':      def('Solarized Light', 'More', 'light', 'eee8d5 fdf6e3 e6dfc8 d9d2bc 93a1a1 586e75 7b8b8f b58900 b58900 dc322f 859900 cb4b16 2aa198 268bd2'),
+    'tokyo-night':          def('Tokyo Night', 'More', 'dark', '16161e 1a1b26 292e42 3b4261 545c7e c0caf5 7f88b0 7aa2f7 e0af68 f7768e 9ece6a ff9e64 7dcfff bb9af7'),
+    // monochrome phosphor screens; warn and rec drift in hue just enough to tell grades apart
+    'crt-green':            def('Green phosphor', 'Retro', 'dark', '030a05 071209 0c1d10 15331c 1f4d2a 3dff7a 23a24c 8affb0 d6ff5c ff9147 3dff7a b0ff3d 3dffd2 7affd9',
+      null, 'crt'),
+    'crt-amber':            def('Amber phosphor', 'Retro', 'dark', '0a0600 120b01 1d1303 362408 4f360c ffb000 b07a0a ffd060 fff07a ff5c2e ffb000 ff8a1a ffe0a0 ffc94d',
+      null, 'crt'),
+  };
+  // CRT look: glow on text and drawings, faint scanlines and a vignette over the page
+  const st = document.createElement('style');
+  st.textContent = `
+html[data-fx=crt],html[data-fx=crt] body,html[data-fx=crt] input,html[data-fx=crt] select,html[data-fx=crt] kbd{font-family:"Cascadia Mono",Consolas,ui-monospace,Menlo,"DejaVu Sans Mono",monospace}
+html[data-fx=crt] body{text-shadow:0 0 1px var(--glow),0 0 6px var(--glow)}
+html[data-fx=crt] canvas{filter:drop-shadow(0 0 2px var(--glow))}
+html[data-fx=crt] body::before{content:'';position:fixed;inset:0;z-index:2147483647;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.45) 100%)}
+@media print{html[data-fx=crt] body::before{display:none}}`;
+  document.head.appendChild(st);
+  const SYS = {dark: 'gruvbox-dark-hard', light: 'gruvbox-light'};
+  const KEY = 'jamapps.theme';
+  const hx = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  const mix = (a, b, t) => { const x = hx(a), y = hx(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const rgba = (a, al) => `rgba(${hx(a).join(',')},${al})`;
+  function vars(t){
+    const c = t.c, L = t.mode === 'light', v = Object.assign({}, c);
+    Object.assign(v, {
+      'on-fill': c.panel, 'on-bg': mix(c.panel, c.accent, L ? .16 : .12), 'play-bg': mix(c.panel, c.play, L ? .16 : .1),
+      'cur-bg': mix(c.panel, c.accent, L ? .12 : .07), 'rec-bg': mix(c.panel, c.rec, L ? .16 : .12), 'mute-bg': mix(c.panel, c.rec, L ? .16 : .12),
+      'solo-bg': mix(c.panel, c.solo, L ? .14 : .1), 'blink': mix(c.panel, c.arm, L ? .24 : .14),
+      'pip': c.line, 'tick': c.line2, 'sep': mix(c.panel, c.line, .25), 'toast': L ? c.panel : c.panel2, 'shadow': L ? rgba(c.text, .22) : '#000',
+      'c-alt': rgba(c.text, L ? .035 : .03), 'c-beat': rgba(c.text, L ? .1 : .07), 'c-bar': rgba(c.text, L ? .22 : .17),
+      'c-label': rgba(c.text, L ? .5 : .4), 'c-empty': rgba(c.text, L ? .35 : .22), 'c-out': rgba(c.bg, L ? .72 : .62),
+      'wave': c.play, 'wave-off': mix(c.line2, c.dim, .35), 'sec': rgba(c.solo, L ? .12 : .18), 'loop-bg': rgba(c.loop, L ? .28 : .42), 'band': rgba(c.play, L ? .11 : .09),
+      'glow': rgba(c.text, .45),
+    });
+    return Object.assign(v, t.x || {});
+  }
+  const sysLight = () => matchMedia('(prefers-color-scheme: light)').matches;
+  const resolve = p => T[p] ? p : SYS[sysLight() ? 'light' : 'dark'];
+  function pref(){
+    try {
+      const p = localStorage.getItem(KEY);
+      if (p && (p === 'system' || T[p])) return p;
+      // older versions kept light / dark / system inside each app's own settings
+      for (const k of ['jamlooper.v2', 'metrocheck.v1']) {
+        const o = JSON.parse(localStorage.getItem(k) || '{}').theme;
+        if (o === 'light' || o === 'dark') return SYS[o];
+      }
+    } catch (e) {}
+    return 'system';
+  }
+  function setPref(p){ try { localStorage.setItem(KEY, p); } catch (e) {} }
+  function apply(p){
+    const id = resolve(p), t = T[id], v = vars(t), de = document.documentElement;
+    for (const k in v) de.style.setProperty('--' + k, v[k]);
+    de.dataset.theme = t.mode;
+    if (t.fx) de.dataset.fx = t.fx; else delete de.dataset.fx;
+    document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', v.bg));
+    return id;
+  }
+  // items for the theme menu: hovering previews, picking saves
+  function menu(preview, pick){
+    const cur = pref(), sw = id => { const c = T[id].c; return [c.bg, c.accent, c.play, c.rec]; };
+    const it = (id, label) => ({label: `${cur === id ? '✓' : ' '}  ${label}`, sw: sw(resolve(id)), preview: () => preview(id), act: () => pick(id)});
+    const out = [{head: 'Theme'}, it('system', 'System (Gruvbox dark / light)')];
+    let g = null;
+    for (const id in T) { if (T[id].group !== g) { g = T[id].group; out.push({head: g === 'More' ? 'More themes' : g === 'Retro' ? 'Retro CRT' : g}); } out.push(it(id, T[id].name)); }
+    return out;
+  }
+  window.JT = {T, KEY, vars, resolve, pref, setPref, apply, menu, name: p => p === 'system' ? 'System' : (T[p].group === 'Gruvbox' ? 'Gruvbox ' : '') + T[p].name};
+  apply(pref());
+})();
 </script>
 <style>
-:root,[data-theme=dark]{
-  /* Gruvbox dark (hard) */
-  --bg:#1d2021;--panel:#282828;--panel2:#3c3836;--line:#504945;--line2:#665c54;--text:#ebdbb2;--dim:#a89984;
-  --accent:#fabd2f;--rec:#fb4934;--play:#b8bb26;--arm:#fe8019;--solo:#83a598;--on-fill:#282828;
-  --on-bg:#3f3720;--play-bg:#34361d;--cur-bg:#35311f;--rec-bg:#402421;
-  --pip:#504945;--tick:#665c54;--sep:#32302f;--toast:#3c3836;--shadow:#000;
-  --c-bar:rgba(235,219,178,.17);--c-label:rgba(235,219,178,.4);--wave-off:#7c6f64;--band:rgba(184,187,38,.09);
-}
-[data-theme=light]{
-  /* Gruvbox light */
-  --bg:#f2e5bc;--panel:#fbf1c7;--panel2:#ebdbb2;--line:#d5c4a1;--line2:#bdae93;--text:#3c3836;--dim:#7c6f64;
-  --accent:#b57614;--rec:#9d0006;--play:#79740e;--arm:#af3a03;--solo:#076678;--on-fill:#fbf1c7;
-  --on-bg:#f6e2a6;--play-bg:#e8e6b4;--cur-bg:#f8e7b3;--rec-bg:#f4d5c3;
-  --pip:#d5c4a1;--tick:#bdae93;--sep:#ebdbb2;--toast:#fbf1c7;--shadow:rgba(60,56,54,.22);
-  --c-bar:rgba(60,56,54,.22);--c-label:rgba(60,56,54,.55);--wave-off:#bdae93;--band:rgba(121,116,14,.11);
-}
 *{box-sizing:border-box}
 body{user-select:none;-webkit-user-select:none;cursor:default;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button{touch-action:manipulation}
@@ -49,11 +129,13 @@ h1 span{color:var(--accent)}
 .appsbtn{display:flex;align-items:center;justify-content:center;color:var(--dim)}
 .appsbtn:hover{color:var(--text)}
 .appsbtn svg{display:block;margin:2px 0}
-#menu{position:fixed;z-index:60;display:none;min-width:190px;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:5px;box-shadow:0 12px 30px var(--shadow)}
+#menu{position:fixed;z-index:60;display:none;min-width:190px;max-height:calc(100vh - 16px);overflow-y:auto;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:5px;box-shadow:0 12px 30px var(--shadow)}
 #menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:6px;font-size:13px;white-space:nowrap}
 #menu button:hover:not(:disabled){background:var(--panel2)}
 #menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 #menu .mh{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;padding:6px 10px 2px}
+#menu .sw{display:inline-flex;gap:3px;align-items:center;padding:3px 5px;border-radius:5px;margin-right:9px;vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(128,128,128,.4)}
+#menu .sw i{width:7px;height:7px;border-radius:50%}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
 .sticky .panel{margin-bottom:10px}
 .row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
@@ -74,7 +156,7 @@ button.on{background:var(--on-bg);border-color:var(--accent);color:var(--accent)
 .settling .big{color:var(--arm)}
 #micBtn.live{border-color:var(--play);color:var(--play)}
 .meter{width:90px;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
-.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--play) 0 70%,var(--accent) 70% 90%,var(--rec) 90%)}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--play) 0 70%,var(--warn) 70% 90%,var(--rec) 90%)}
 .note{color:var(--dim);font-size:12px}
 .primary{background:var(--accent);border-color:var(--accent);color:var(--on-fill);font-weight:700}
 
@@ -86,7 +168,7 @@ button.on{background:var(--on-bg);border-color:var(--accent);color:var(--accent)
 .ro .sub,.stat .sub{font-size:11px;color:var(--dim);min-height:15px}
 .recording-on .big{color:var(--rec)}
 .ctl-right{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.good{color:var(--play)}.ok{color:var(--accent)}.bad{color:var(--rec)}
+.good{color:var(--play)}.ok{color:var(--warn)}.bad{color:var(--rec)}
 
 /* recordings */
 .trk.live{border-color:var(--rec)}
@@ -195,7 +277,7 @@ kbd{display:inline-block;background:var(--panel2);border:1px solid var(--line2);
     </div>
     <div class="legend">
       <span><i style="background:var(--play)"></i>within ±3 ms</span>
-      <span><i style="background:var(--accent)"></i>within ±10 ms</span>
+      <span><i style="background:var(--warn)"></i>within ±10 ms</span>
       <span><i style="background:var(--rec)"></i>more than 10 ms off</span>
       <span><i style="background:var(--rec);border-radius:0;width:6px;height:6px;transform:rotate(45deg)"></i>missed beat</span>
     </div>
@@ -228,7 +310,7 @@ const appUrl = id => '../' + id + '/' + (location.protocol === 'file:' ? 'index.
 const appsMenu = () => [{head: 'Apps'}, ...APPS.map(a => ({label: `${a.id === APP_ID ? '✓' : ' '}  ${a.name}`, act: () => { if (a.id !== APP_ID) location.href = appUrl(a.id); }}))];
 
 /* ---------------- settings ---------------- */
-const DEF = {theme: 'system', sens: 0.55, deviceId: '', chMode: 0, settle: 5};
+const DEF = {sens: 0.55, deviceId: '', chMode: 0, settle: 5};
 const LS_KEY = 'metrocheck.v1';
 let S;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); } catch (e) { S = Object.assign({}, DEF); }
@@ -238,38 +320,58 @@ function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStor
 /* ---------------- theme ---------------- */
 const mql = matchMedia('(prefers-color-scheme: light)');
 let C = {};
-const THEME_ICON = {light: '☀', dark: '☾', system: '🖥'};
-function applyTheme(){
-  const d = S.theme === 'system' ? (mql.matches ? 'light' : 'dark') : S.theme;
-  document.documentElement.dataset.theme = d;
-  const tb = $('#themeBtn'); if (tb) { tb.textContent = THEME_ICON[S.theme]; tb.title = 'Theme: ' + S.theme; }
+// The theme table lives in the <head> script (window.JT). With no argument this applies the saved
+// choice; with one it previews that theme without saving it.
+function applyTheme(p = JT.pref()){
+  const id = JT.apply(p), saved = JT.pref();
+  const tb = $('#themeBtn'); if (tb) { tb.textContent = saved === 'system' ? '🖥' : JT.T[JT.resolve(saved)].mode === 'light' ? '☀' : '☾'; tb.title = 'Theme: ' + JT.name(saved); }
   const cs = getComputedStyle(document.documentElement);
-  ['c-bar','c-label','wave-off','accent','rec','play','dim','tick','band','text','panel2'].forEach(k => C[k] = cs.getPropertyValue('--' + k).trim());
+  ['c-bar','c-label','wave-off','accent','warn','rec','play','dim','tick','band','text','panel2'].forEach(k => C[k] = cs.getPropertyValue('--' + k).trim());
   recs.forEach(draw); if (live) draw(live);
+  return id;
 }
-mql.addEventListener ? mql.addEventListener('change', () => { if (S.theme === 'system') applyTheme(); }) : mql.addListener(() => { if (S.theme === 'system') applyTheme(); });
+const themeMenu = anchor => openMenu(anchor, JT.menu(id => applyTheme(id), id => { JT.setPref(id); applyTheme(); }), () => applyTheme());
+mql.addEventListener ? mql.addEventListener('change', () => { if (JT.pref() === 'system') applyTheme(); }) : mql.addListener(() => { if (JT.pref() === 'system') applyTheme(); });
+// another open app of this pack changed the theme
+window.addEventListener('storage', e => { if (e.key === JT.KEY) applyTheme(); });
 
 /* ---------------- menu / toast ---------------- */
-function openMenu(anchor, items){
+// items: '-' (divider), {head}, or {label, act, disabled, sw: [colours] swatch, preview: on hover}.
+// onClose runs whenever the menu closes, and when the pointer leaves it (to undo a preview).
+function openMenu(anchor, items, onClose){
   const m = $('#menu');
+  closeMenu();
   m.innerHTML = '';
   for (const it of items) {
     if (it === '-') { m.appendChild(document.createElement('hr')); continue; }
     if (it.head) { const h = document.createElement('div'); h.className = 'mh'; h.textContent = it.head; m.appendChild(h); continue; }
-    const b = document.createElement('button'); b.textContent = it.label; b.disabled = !!it.disabled;
+    const b = document.createElement('button'); b.disabled = !!it.disabled;
+    if (it.sw) {
+      const s = document.createElement('span'); s.className = 'sw'; s.style.background = it.sw[0];
+      for (const c of it.sw.slice(1)) { const i = document.createElement('i'); i.style.background = c; s.appendChild(i); }
+      b.appendChild(s);
+    }
+    b.appendChild(document.createTextNode(it.label));
+    if (it.preview) { b.addEventListener('pointerenter', it.preview); b.addEventListener('focus', it.preview); }
     b.addEventListener('click', () => { closeMenu(); it.act(); });
     m.appendChild(b);
   }
+  m._onClose = onClose || null;
+  m.onpointerleave = onClose || null;
   m.style.display = 'block';
   const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
   m.style.left = clamp(r.left, 8, innerWidth - mw - 8) + 'px';
-  m.style.top = (r.bottom + 4 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 4) : r.bottom + 4) + 'px';
+  m.style.top = (r.bottom + 4 + mh > innerHeight - 8 && r.top - mh - 4 >= 8 ? r.top - mh - 4 : clamp(r.bottom + 4, 8, Math.max(8, innerHeight - mh - 8))) + 'px';
   m._anchor = anchor;
 }
-function closeMenu(){ $('#menu').style.display = 'none'; }
+function closeMenu(){
+  const m = $('#menu'); if (m.style.display !== 'block') return;
+  m.style.display = 'none';
+  const f = m._onClose; m._onClose = null; m.onpointerleave = null; if (f) f();
+}
 function menuOpen(){ return $('#menu').style.display === 'block'; }
 document.addEventListener('pointerdown', e => { const m = $('#menu'), a = m._anchor; if (menuOpen() && !m.contains(e.target) && !(a && a.contains(e.target))) closeMenu(); }, true);
-window.addEventListener('scroll', () => { if (menuOpen()) closeMenu(); }, true);
+window.addEventListener('scroll', e => { if (menuOpen() && !$('#menu').contains(e.target)) closeMenu(); }, true);
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function fmtDur(sec){ sec = Math.floor(sec); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
@@ -747,7 +849,7 @@ function draw(r){
   const rad = n * 9 > W ? 2.2 : 3;
   for (let i = 0; i < n; i++) {
     const gr = grade(A.devMs[i]);
-    g.fillStyle = gr === 'good' ? C.play : gr === 'ok' ? C.accent : C.rec;
+    g.fillStyle = gr === 'good' ? C.play : gr === 'ok' ? C.warn : C.rec;
     g.beginPath(); g.arc(X(A.T[i]), Y(A.devMs[i]), i === r.hover ? rad + 2.5 : rad, 0, Math.PI * 2); g.fill();
     if (i === r.hover) { g.strokeStyle = C.text; g.lineWidth = 1.5; g.stroke(); }
   }
@@ -909,8 +1011,7 @@ function frame(){
 /* ---------------- controls ---------------- */
 function initControls(){
   $('#appsBtn').addEventListener('click', e => openMenu(e.currentTarget, appsMenu()));
-  $('#themeBtn').addEventListener('click', e => openMenu(e.currentTarget, [{head: 'Theme'},
-    ...['light', 'dark', 'system'].map(k => ({label: `${S.theme === k ? '✓' : ' '}  ${THEME_ICON[k]}  ${k[0].toUpperCase() + k.slice(1)}`, act: () => { S.theme = k; save(); applyTheme(); }}))]));
+  $('#themeBtn').addEventListener('click', e => themeMenu(e.currentTarget));
   $('#micBtn').addEventListener('click', () => { if (mic && !capture && !settle) teardownMic(); else enableMic(); });
   $('#recBtn').addEventListener('click', toggleRec);
   $('#settle').value = String(S.settle);
