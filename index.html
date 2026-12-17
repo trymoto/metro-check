@@ -18,7 +18,8 @@
   // per theme: page bg, panel, raised (inputs, lanes), line, line2, text, dim text,
   // accent, warn (yellow-ish), rec (red), play (green), arm (orange), solo (cyan/blue), loop (blue)
   const K = ['bg','panel','panel2','line','line2','text','dim','accent','warn','rec','play','arm','solo','loop'];
-  const def = (name, group, mode, cols, x) => ({name, group, mode, c: Object.fromEntries(cols.split(' ').map((v, i) => [K[i], '#' + v])), x});
+  // fx: 'crt' adds a phosphor glow, scanlines and a monospace font (styles below)
+  const def = (name, group, mode, cols, x, fx) => ({name, group, mode, c: Object.fromEntries(cols.split(' ').map((v, i) => [K[i], '#' + v])), x, fx});
   const GD = 'ebdbb2 a89984 fabd2f fabd2f fb4934 b8bb26 fe8019 83a598 5cb8ff';
   const GL = '3c3836 7c6f64 b57614 b57614 9d0006 79740e af3a03 076678 0060c0';
   const T = {
@@ -40,7 +41,22 @@
     'solarized-dark':       def('Solarized Dark', 'More', 'dark', '00212b 002b36 073642 124a57 586e75 a3b1b1 7b8f95 b58900 b58900 dc322f 859900 cb4b16 2aa198 268bd2'),
     'solarized-light':      def('Solarized Light', 'More', 'light', 'eee8d5 fdf6e3 e6dfc8 d9d2bc 93a1a1 586e75 7b8b8f b58900 b58900 dc322f 859900 cb4b16 2aa198 268bd2'),
     'tokyo-night':          def('Tokyo Night', 'More', 'dark', '16161e 1a1b26 292e42 3b4261 545c7e c0caf5 7f88b0 7aa2f7 e0af68 f7768e 9ece6a ff9e64 7dcfff bb9af7'),
+    // monochrome phosphor screens; warn and rec drift in hue just enough to tell grades apart
+    'crt-green':            def('Green phosphor', 'Retro', 'dark', '030a05 071209 0c1d10 15331c 1f4d2a 3dff7a 23a24c 8affb0 d6ff5c ff9147 3dff7a b0ff3d 3dffd2 7affd9',
+      null, 'crt'),
+    'crt-amber':            def('Amber phosphor', 'Retro', 'dark', '0a0600 120b01 1d1303 362408 4f360c ffb000 b07a0a ffd060 fff07a ff5c2e ffb000 ff8a1a ffe0a0 ffc94d',
+      null, 'crt'),
   };
+  // CRT look: glow on text and drawings, faint scanlines and a vignette over the page
+  const st = document.createElement('style');
+  st.textContent = `
+html[data-fx=crt],html[data-fx=crt] body,html[data-fx=crt] input,html[data-fx=crt] select,html[data-fx=crt] kbd{font-family:"Cascadia Mono",Consolas,ui-monospace,Menlo,"DejaVu Sans Mono",monospace}
+html[data-fx=crt] body{text-shadow:0 0 1px var(--glow),0 0 6px var(--glow)}
+html[data-fx=crt] canvas{filter:drop-shadow(0 0 2px var(--glow))}
+html[data-fx=crt] body::before{content:'';position:fixed;inset:0;z-index:2147483647;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(0,0,0,.45) 100%)}
+@media print{html[data-fx=crt] body::before{display:none}}`;
+  document.head.appendChild(st);
   const SYS = {dark: 'gruvbox-dark-hard', light: 'gruvbox-light'};
   const KEY = 'jamapps.theme';
   const hx = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
@@ -56,6 +72,7 @@
       'c-alt': rgba(c.text, L ? .035 : .03), 'c-beat': rgba(c.text, L ? .1 : .07), 'c-bar': rgba(c.text, L ? .22 : .17),
       'c-label': rgba(c.text, L ? .5 : .4), 'c-empty': rgba(c.text, L ? .35 : .22), 'c-out': rgba(c.bg, L ? .72 : .62),
       'wave': c.play, 'wave-off': mix(c.line2, c.dim, .35), 'sec': rgba(c.solo, L ? .12 : .18), 'loop-bg': rgba(c.loop, L ? .28 : .42), 'band': rgba(c.play, L ? .11 : .09),
+      'glow': rgba(c.text, .45),
     });
     return Object.assign(v, t.x || {});
   }
@@ -78,6 +95,7 @@
     const id = resolve(p), t = T[id], v = vars(t), de = document.documentElement;
     for (const k in v) de.style.setProperty('--' + k, v[k]);
     de.dataset.theme = t.mode;
+    if (t.fx) de.dataset.fx = t.fx; else delete de.dataset.fx;
     document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', v.bg));
     return id;
   }
@@ -87,7 +105,7 @@
     const it = (id, label) => ({label: `${cur === id ? '✓' : ' '}  ${label}`, sw: sw(resolve(id)), preview: () => preview(id), act: () => pick(id)});
     const out = [{head: 'Theme'}, it('system', 'System (Gruvbox dark / light)')];
     let g = null;
-    for (const id in T) { if (T[id].group !== g) { g = T[id].group; out.push({head: g === 'More' ? 'More themes' : g}); } out.push(it(id, T[id].name)); }
+    for (const id in T) { if (T[id].group !== g) { g = T[id].group; out.push({head: g === 'More' ? 'More themes' : g === 'Retro' ? 'Retro CRT' : g}); } out.push(it(id, T[id].name)); }
     return out;
   }
   window.JT = {T, KEY, vars, resolve, pref, setPref, apply, menu, name: p => p === 'system' ? 'System' : (T[p].group === 'Gruvbox' ? 'Gruvbox ' : '') + T[p].name};

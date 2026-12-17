@@ -23,7 +23,7 @@ Check how steady a metronome really is. Record it ticking in your browser and se
 - **Load or drop an audio file** to analyze an existing recording
 - **Download** each take as a WAV, or its beats as a CSV
 - **Takes are kept in your browser** (IndexedDB) and survive a refresh. Nothing gets uploaded anywhere.
-- 16 colour themes (Gruvbox in three contrasts, dark and light, plus Catppuccin, Dracula, Everforest, Nord, One Dark, Rosé Pine, Solarized and Tokyo Night), shared with Jam Looper, and an apps menu that links to [Jam Looper](https://github.com/trymoto/jam-looper)
+- 18 colour themes (Gruvbox in three contrasts, dark and light, plus Catppuccin, Dracula, Everforest, Nord, One Dark, Rosé Pine, Solarized and Tokyo Night, plus green and amber CRT phosphor), shared with Jam Looper, and an apps menu that links to [Jam Looper](https://github.com/trymoto/jam-looper)
 
 ## Keyboard shortcuts
 
