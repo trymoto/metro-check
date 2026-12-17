@@ -305,7 +305,7 @@ const dpr = () => window.devicePixelRatio || 1;
 const GOOD_MS = 3, OK_MS = 10, MAX_SEC = 600, GH = 200;
 
 /* ---------------- apps ---------------- */
-const APPS = [{id: 'jam-looper', name: 'Jam Looper'}, {id: 'metro-check', name: 'Metro Check'}];
+const APPS = [{id: 'jam-looper', name: 'Jam Looper'}, {id: 'metro-check', name: 'Metro Check'}, {id: 'chords', name: 'Chords'}];
 const appUrl = id => '../' + id + '/' + (location.protocol === 'file:' ? 'index.html' : '');
 const appsMenu = () => [{head: 'Apps'}, ...APPS.map(a => ({label: `${a.id === APP_ID ? '✓' : ' '}  ${a.name}`, act: () => { if (a.id !== APP_ID) location.href = appUrl(a.id); }}))];
 
